@@ -1,0 +1,37 @@
+services:
+  yaz:
+    build: .
+    ports:
+      - "${YAZ_HOST_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      YAZ_DIST_DIR: "dist"
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  jenkins:
+    build: ./jenkins
+    user: root
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+      CASC_JENKINS_CONFIG: /var/jenkins_casc
+    ports:
+      - "8080:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./jenkins/casc.yaml:/var/jenkins_casc/casc.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  jenkins_home:
